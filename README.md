@@ -102,3 +102,7 @@ További kapcsolók: `-Inditas` (telepítés után elindítja), `-Eltavolit` (el
 - A jelszavak a telefonon sima szövegként, az `SharedPreferences`-ben vannak tárolva. Ha a belépési adatok
   megjegyzése nincs bejelölve, a jelszó nem kerül mentésre.
 - HTTPS nincs kényszerítve: a program `http://` címet is elfogad (a qBittorrent alapbeállításával egyezően).
+
+## Licenc
+
+MIT – lásd a [LICENSE](LICENSE) fájlt.
