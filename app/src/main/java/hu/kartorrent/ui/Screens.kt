@@ -69,6 +69,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hu.kartorrent.data.Peer
+import hu.kartorrent.data.ReleaseInfo
 import hu.kartorrent.data.ServerConfig
 import hu.kartorrent.data.Tracker
 import hu.kartorrent.data.Torrent
@@ -82,6 +83,36 @@ import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
 
 // ---------- Kapcsolat képernyő ----------
+
+/** Frissítés-ajánlat: a kiadási megjegyzésekkel és a letöltés-gombbal. */
+@Composable
+fun UpdateDialog(
+    info: ReleaseInfo,
+    installed: String,
+    busy: Boolean,
+    onDismiss: () -> Unit,
+    onInstall: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = { if (!busy) onDismiss() },
+        title = { Text("Új verzió: ${info.version}") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text("Jelenlegi verzió: $installed")
+                Spacer(Modifier.height(8.dp))
+                Text(info.notes.ifBlank { "Nincsenek kiadási megjegyzések." }.take(1500))
+            }
+        },
+        confirmButton = {
+            Button(onClick = onInstall, enabled = !busy) {
+                Text(if (busy) "Letöltés..." else "Letöltés és telepítés")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, enabled = !busy) { Text("Később") }
+        },
+    )
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -207,6 +238,10 @@ fun ConnectionScreen(vm: QbViewModel) {
             }
             Text(if (s.connecting) "Csatlakozás..." else "Csatlakozás")
         }
+        TextButton(
+            onClick = { vm.checkForUpdate(manual = true) },
+            modifier = Modifier.fillMaxWidth(),
+        ) { Text("Frissítések keresése (${s.installedVersion})") }
     }
 }
 

@@ -63,6 +63,7 @@ A `tools\proba.ps1` szkript a fő belépési pont. Módjai:
 | `-Mit Teszt` | JUnit-tesztek futtatása. Élő szerver elleni teszthez add meg a `-QbUrl`, `-QbUser`, `-QbPass` paramétert. |
 | `-Mit Hibakereses` | A tesztek JVM-hibakereséssel indulnak, a 5005-ös porton várnak csatlakozásra (VS Code-ból csatolható). |
 | `-Mit Apk` | Debug APK készítése: `dist\KarTorrent-<verzió>-proba.apk`. |
+| `-Mit Kiadas` | Aláírt release APK készítése: `dist\KarTorrent-<verzió>.apk`. Ehhez a release-kulcs kell (lásd lent). |
 | `-Mit Telepit` | APK készítése, majd telepítés a telefonra. |
 | `-Mit Virtualis` | Az emulátor (AVD, alapértelmezés: `Pixel_8`) indítása, az app és a UI-tesztek futtatása rajta, képernyőkép a `dist\` mappába. |
 
@@ -94,6 +95,29 @@ További kapcsolók: `-Inditas` (telepítés után elindítja), `-Eltavolit` (el
 
 > A korábbi, `hu.qbremote` csomagnevű verzió külön appként települ. Előbb távolítsd el a régit,
 > különben a mentett szerverek és beállítások nem kerülnek át.
+
+## Frissítések
+
+A program indításkor ellenőrzi a GitHubon a legutóbbi kiadást. Ha újabb verzió van, párbeszédablakban
+felajánlja a letöltést és a telepítést (a kiadási megjegyzésekkel együtt). A csatlakozási képernyőn a
+**„Frissítések keresése”** gombbal kézzel is ellenőrizhető.
+
+- A telepítéshez Androidon engedélyezni kell, hogy a KarTorrent telepíthessen alkalmazást; a program ezt
+  a beállítási képernyőt megnyitja.
+- Az automatikus ellenőrzéshez a GitHub-tárolónak **nyilvánosnak** kell lennie (privát tárolónál a
+  frissítés-ellenőrzés csendben nem talál kiadást).
+
+## Kiadás készítése (fejlesztőknek)
+
+1. A release-kulcs a felhasználói profilban van: `%USERPROFILE%\.kartorrent\kartorrent-release.jks`,
+   a jelszavak a `%USERPROFILE%\.kartorrent\signing.properties` fájlban. Ezek **nincsenek** a repóban,
+   és biztonsági másolatot kell készíteni róluk: kulcs nélkül a meglévő telepítések nem frissíthetők.
+2. Növeld a verziót az `app/build.gradle.kts` fájlban (`versionCode` és `versionName`).
+3. Készítsd el az APK-t: `.\tools\proba.ps1 -Mit Kiadas`
+4. Hozz létre GitHub-kiadást (tag, pl. `v1.2`) és csatold hozzá a `dist\KarTorrent-<verzió>.apk` fájlt.
+   A program a tag nevéből (a `v` előtag nélkül) hasonlítja össze a verziót.
+
+Ha a kulcs hiányzik, a `-Mit Kiadas` nem fut le; a debug build (`-Mit Apk`) ettől függetlenül működik.
 
 ## Ismert korlátok
 

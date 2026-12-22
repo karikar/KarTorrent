@@ -11,6 +11,7 @@
     -Mit Telepit     : APK készítése, majd telepítés az USB-n csatlakoztatott telefonra (installer\telepito.ps1)
     -Mit Virtualis   : az Android-emulátor (AVD) elindítása, az app és a UI-tesztek futtatása rajta,
                        majd képernyőkép a dist\ mappába. A már futó emulátort újrahasználja.
+    -Mit Kiadas      : aláírt release APK: dist\KarTorrent-<verzió>.apk (release-kulcs kell, lásd README)
     -Mit Mind        : tesztek + APK
 
 .EXAMPLE
@@ -20,7 +21,7 @@
     .\tools\proba.ps1 -Mit Virtualis -Avd Medium_Phone_API_37.0
 #>
 param(
-    [ValidateSet('Teszt', 'Hibakereses', 'Apk', 'Telepit', 'Virtualis', 'Mind')] [string]$Mit = 'Teszt',
+    [ValidateSet('Teszt', 'Hibakereses', 'Apk', 'Kiadas', 'Telepit', 'Virtualis', 'Mind')] [string]$Mit = 'Teszt',
     [string]$QbUrl,
     [string]$QbUser,
     [string]$QbPass,
@@ -79,6 +80,20 @@ function Invoke-Hibakereses {
     Set-QbEnv
     try { Invoke-Gradle @('testDebugUnitTest', '--debug-jvm') }
     finally { Clear-QbEnv }
+}
+
+function New-KiadasApk {
+    if (-not (Test-Path (Join-Path $env:USERPROFILE '.kartorrent\signing.properties'))) {
+        throw 'Hiányzik a release-aláírás: %USERPROFILE%\.kartorrent\signing.properties (lásd README).'
+    }
+    Invoke-Gradle @('assembleRelease')
+    $src = Join-Path $root 'app\build\outputs\apk\release\app-release.apk'
+    if (-not (Test-Path $src)) { throw 'Nem található a készült release APK.' }
+    New-Item -ItemType Directory -Force $dist | Out-Null
+    $apk = Join-Path $dist "KarTorrent-$Version.apk"
+    Copy-Item $src $apk -Force
+    Write-Host ("`nKiadás-APK: {0} ({1:N1} MB)" -f $apk, ((Get-Item $apk).Length / 1MB)) -ForegroundColor Green
+    return $apk
 }
 
 function New-ProbaApk {
@@ -194,6 +209,7 @@ switch ($Mit) {
     'Teszt' { Invoke-Tesztek }
     'Hibakereses' { Invoke-Hibakereses }
     'Apk' { New-ProbaApk | Out-Null }
+    'Kiadas' { New-KiadasApk | Out-Null }
     'Telepit' {
         $apk = New-ProbaApk
         & (Join-Path $PSScriptRoot 'telepito.ps1') -Apk $apk -Inditas

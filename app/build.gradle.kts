@@ -1,8 +1,15 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+
+// Release-aláírás: a kulcs és a jelszavak a felhasználói profilban vannak (nem a repóban).
+// Hiányuk esetén a release build aláírás nélkül készül; a debug build mindig a debug kulccsal fut.
+val signingFile = File(System.getProperty("user.home"), ".kartorrent/signing.properties")
+val signing = Properties().apply { if (signingFile.exists()) signingFile.inputStream().use { load(it) } }
 
 android {
     namespace = "hu.kartorrent"
@@ -12,14 +19,26 @@ android {
         applicationId = "hu.kartorrent"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        if (signing.isNotEmpty()) {
+            create("release") {
+                storeFile = file(signing.getProperty("storeFile"))
+                storePassword = signing.getProperty("storePassword")
+                keyAlias = signing.getProperty("keyAlias")
+                keyPassword = signing.getProperty("keyPassword")
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
+            if (signing.isNotEmpty()) signingConfig = signingConfigs.getByName("release")
         }
     }
 

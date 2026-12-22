@@ -12,3 +12,7 @@ dist/
 app/build/
 .vscode/*.log
 .kotlin/
+*.jks
+*.keystore
+keystore.properties
+signing.properties

@@ -8,6 +8,7 @@ import hu.kartorrent.data.AddSource
 import hu.kartorrent.data.Peer
 import hu.kartorrent.data.QbApi
 import hu.kartorrent.data.QbException
+import hu.kartorrent.data.ReleaseInfo
 import hu.kartorrent.data.ServerConfig
 import hu.kartorrent.data.ServerStore
 import hu.kartorrent.data.Torrent
@@ -15,6 +16,9 @@ import hu.kartorrent.data.TorrentFile
 import hu.kartorrent.data.TorrentProps
 import hu.kartorrent.data.TransferInfo
 import hu.kartorrent.data.Tracker
+import hu.kartorrent.data.UpdateChecker
+import hu.kartorrent.data.isNewerVersion
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -47,6 +51,10 @@ data class UiState(
     val savePathOptions: List<String> = emptyList(),
     /** Sötét mód; null, ha a rendszer beállítását követjük. */
     val darkTheme: Boolean? = null,
+    /** Újabb verzió a GitHubon; a frissítés-dialógus ezt mutatja. */
+    val update: ReleaseInfo? = null,
+    val updateBusy: Boolean = false,
+    val installedVersion: String = "",
     val transfer: TransferInfo? = null,
     val all: List<Torrent> = emptyList(),
     val categories: List<String> = emptyList(),
@@ -85,6 +93,7 @@ class QbViewModel(app: Application) : AndroidViewModel(app) {
             config = store.last() ?: ServerConfig(),
             savedServers = store.servers(),
             darkTheme = store.darkTheme(),
+            installedVersion = app.packageManager.getPackageInfo(app.packageName, 0).versionName.orEmpty(),
         ),
     )
     val state: StateFlow<UiState> = _state.asStateFlow()
@@ -95,6 +104,12 @@ class QbViewModel(app: Application) : AndroidViewModel(app) {
      */
     private val _events = Channel<String>(Channel.BUFFERED)
     val events: Flow<String> = _events.receiveAsFlow()
+
+    /** A letöltött APK, amelyet a felületnek telepítenie kell (telepítő-ablak megnyitása). */
+    private val _installRequests = Channel<File>(Channel.BUFFERED)
+    val installRequests: Flow<File> = _installRequests.receiveAsFlow()
+
+    private val updates = UpdateChecker()
 
     private var api: QbApi? = null
     private var pollJob: Job? = null
@@ -114,6 +129,7 @@ class QbViewModel(app: Application) : AndroidViewModel(app) {
         // Csak akkor csatlakozunk automatikusan, ha a mentett szerverhez nem kell jelszót újra megadni.
         val saved = _state.value.config
         if (saved.isSet && (saved.username.isNotBlank() || !saved.requiresLogin)) connect(saved, remember = true)
+        checkForUpdate(manual = false)
     }
 
     private fun notify(text: String) {
@@ -123,6 +139,52 @@ class QbViewModel(app: Application) : AndroidViewModel(app) {
     fun setDarkTheme(dark: Boolean) {
         store.setDarkTheme(dark)
         _state.update { it.copy(darkTheme = dark) }
+    }
+
+    // ---------- Frissítés ----------
+
+    /**
+     * Ellenőrzi, van-e újabb kiadás. Az automatikus (indítás utáni) ellenőrzés csendes:
+     * hiba vagy nincs újabb verzió esetén nem zavar. A kézi ellenőrzés mindig ad visszajelzést.
+     */
+    fun checkForUpdate(manual: Boolean) {
+        viewModelScope.launch {
+            val installed = _state.value.installedVersion
+            val latest = try {
+                withContext(Dispatchers.IO) { updates.latest() }
+            } catch (e: Exception) {
+                if (manual) notify("Nem sikerült ellenőrizni a frissítést: ${e.message}")
+                return@launch
+            }
+            if (latest != null && isNewerVersion(latest.version, installed)) {
+                _state.update { it.copy(update = latest) }
+            } else if (manual) {
+                notify(if (latest == null) "Nincs elérhető kiadás." else "A program naprakész ($installed).")
+            }
+        }
+    }
+
+    /** A „Később” gomb: a dialógus eltűnik, a következő indításkor újra felajánljuk. */
+    fun dismissUpdate() = _state.update { it.copy(update = null) }
+
+    /** Letölti az aktuális frissítést, majd átadja a telepítőnek. */
+    fun downloadUpdate() {
+        val info = _state.value.update ?: return
+        if (_state.value.updateBusy) return
+        _state.update { it.copy(updateBusy = true) }
+        viewModelScope.launch {
+            try {
+                val dir = File(getApplication<Application>().cacheDir, "updates")
+                val file = withContext(Dispatchers.IO) {
+                    updates.download(info.apkUrl, File(dir, "KarTorrent-${info.version}.apk"))
+                }
+                _state.update { it.copy(updateBusy = false, update = null) }
+                _installRequests.send(file)
+            } catch (e: Exception) {
+                _state.update { it.copy(updateBusy = false) }
+                notify("Letöltési hiba: ${e.message}")
+            }
+        }
     }
 
     // ---------- Kapcsolat ----------

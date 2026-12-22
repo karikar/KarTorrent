@@ -1,7 +1,14 @@
 package hu.kartorrent
 
+import android.content.Context
 import android.content.Intent
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
+import androidx.core.content.FileProvider
+import androidx.compose.ui.platform.LocalContext
+import java.io.File
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -27,6 +34,7 @@ import hu.kartorrent.ui.ConnectionScreen
 import hu.kartorrent.ui.DetailScreen
 import hu.kartorrent.ui.MainScreen
 import hu.kartorrent.ui.QbViewModel
+import hu.kartorrent.ui.UpdateDialog
 
 class MainActivity : ComponentActivity() {
 
@@ -58,12 +66,17 @@ class MainActivity : ComponentActivity() {
 private fun App(vm: QbViewModel) {
     val s by vm.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
+    val context = LocalContext.current
     // A sötét mód a felhasználó választása; ha nincs, a rendszer beállítását követjük.
     val dark = s.darkTheme ?: isSystemInDarkTheme()
 
     // Üzenetek sorban, egymás után jelennek meg; a kulcs nélküli effekt nem szakítja meg őket.
     LaunchedEffect(Unit) {
         vm.events.collect { snackbar.showSnackbar(it) }
+    }
+    // Letöltött frissítés: a rendszer telepítője nyílik meg.
+    LaunchedEffect(Unit) {
+        vm.installRequests.collect { installApk(context, it) }
     }
 
     MaterialTheme(
@@ -82,5 +95,43 @@ private fun App(vm: QbViewModel) {
                 }
             }
         }
+
+        s.update?.let { info ->
+            UpdateDialog(
+                info = info,
+                installed = s.installedVersion,
+                busy = s.updateBusy,
+                onDismiss = { vm.dismissUpdate() },
+                onInstall = {
+                    if (canInstallPackages(context)) {
+                        vm.downloadUpdate()
+                    } else {
+                        // Ezt a rendszer engedélyezteti; a visszatérés után újra meg kell nyomni a gombot.
+                        openInstallPermission(context)
+                    }
+                },
+            )
+        }
     }
+}
+
+/** Android 8-tól külön engedély kell, hogy az app telepíthessen APK-t. */
+private fun canInstallPackages(context: Context): Boolean =
+    Build.VERSION.SDK_INT < Build.VERSION_CODES.O || context.packageManager.canRequestPackageInstalls()
+
+private fun openInstallPermission(context: Context) {
+    context.startActivity(
+        Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}"))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+    )
+}
+
+/** A letöltött APK telepítőjének megnyitása. A FileProvider adja a fájlhoz az olvasási jogot. */
+private fun installApk(context: Context, file: File) {
+    val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+    context.startActivity(
+        Intent(Intent.ACTION_VIEW)
+            .setDataAndType(uri, "application/vnd.android.package-archive")
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK),
+    )
 }
