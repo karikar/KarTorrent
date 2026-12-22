@@ -258,13 +258,6 @@ fun MainScreen(vm: QbViewModel) {
             TopAppBar(
                 title = { Text("qBittorrent") },
                 actions = {
-                    TextButton(onClick = { vm.toggleAltSpeed() }) {
-                        Text(
-                            if (s.transfer?.altSpeed == true) "Alt. sebesség: BE" else "Alt. sebesség: KI",
-                            color = if (s.transfer?.altSpeed == true) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.onSurface,
-                        )
-                    }
                     Text("Sötét", style = MaterialTheme.typography.bodySmall)
                     Switch(
                         checked = s.darkTheme ?: isSystemInDarkTheme(),

@@ -314,8 +314,6 @@ class QbViewModel(app: Application) : AndroidViewModel(app) {
         it.delete(hashes, deleteFiles)
     }
 
-    fun toggleAltSpeed() = action { it.toggleAltSpeed() }
-
     fun setFilePriority(index: Int, priority: Int) {
         val hash = _state.value.selected ?: return
         action { it.setFilePriority(hash, index, priority) }

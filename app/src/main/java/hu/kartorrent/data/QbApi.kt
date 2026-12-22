@@ -211,10 +211,6 @@ class QbApi(
         )
     }
 
-    fun toggleAltSpeed() {
-        send(post("transfer/toggleSpeedLimitsMode"))
-    }
-
     fun categories(): List<String> {
         val o = JSONObject(send(get("torrents/categories")))
         return o.keys().asSequence().toList().sorted()
