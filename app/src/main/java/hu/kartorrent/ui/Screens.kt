@@ -256,7 +256,7 @@ fun MainScreen(vm: QbViewModel) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("qBittorrent") },
+                title = { Text("KarTorrent") },
                 actions = {
                     Text("Sötét", style = MaterialTheme.typography.bodySmall)
                     Switch(
