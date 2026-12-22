@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KarTorrent: letöltés-nyíl tálcával. A tartalom a 66dp-es biztonsági körön belül van. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Árnyék a nyíl alatt -->
+    <path
+        android:fillColor="#40000000"
+        android:pathData="M50,34h8v22h12l-16,18l-16,-18h12z"
+        android:strokeWidth="0" />
+    <!-- Nyílszár és nyílfej -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M48,30h12v24h10l-16,18l-16,-18h10z" />
+    <!-- Tálca (U alakú) -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M34,66h6v8a2,2 0 0 0 2,2h26a2,2 0 0 0 2,-2v-8h6v12a6,6 0 0 1 -6,6h-30a6,6 0 0 1 -6,-6z" />
+</vector>

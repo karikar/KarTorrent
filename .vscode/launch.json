@@ -1,0 +1,107 @@
+{
+    // Run and Debug: teszt-bot, próba-APK és telepítés a telefonra.
+    // Kiadás, commit és feltöltés nélkül. Telepítő: .\installer\telepito.ps1
+    "version": "0.2.0",
+    "inputs": [
+        {
+            "id": "qbUrl",
+            "type": "promptString",
+            "description": "qBittorrent WebUI címe (pl. http://192.168.1.10:8080)",
+            "default": "http://192.168.1.10:8080"
+        },
+        {
+            "id": "qbUser",
+            "type": "promptString",
+            "description": "qBittorrent felhasználónév",
+            "default": "admin"
+        },
+        {
+            "id": "qbPass",
+            "type": "promptString",
+            "description": "qBittorrent jelszó",
+            "password": true
+        }
+    ],
+    "configurations": [
+        {
+            "name": "Teszt: unit tesztek (teszt-bot)",
+            "type": "PowerShell",
+            "request": "launch",
+            "script": "${workspaceFolder}/tools/proba.ps1",
+            "args": ["-Mit", "Teszt"],
+            "cwd": "${workspaceFolder}"
+        },
+        {
+            "name": "Teszt: élő qBittorrent ellen",
+            "type": "PowerShell",
+            "request": "launch",
+            "script": "${workspaceFolder}/tools/proba.ps1",
+            "args": ["-Mit", "Teszt", "-QbUrl", "${input:qbUrl}", "-QbUser", "${input:qbUser}", "-QbPass", "${input:qbPass}"],
+            "cwd": "${workspaceFolder}"
+        },
+        {
+            "name": "Teszt hibakeresés: indítás (5005-ös port)",
+            "type": "PowerShell",
+            "request": "launch",
+            "script": "${workspaceFolder}/tools/proba.ps1",
+            "args": ["-Mit", "Hibakereses"],
+            "cwd": "${workspaceFolder}"
+        },
+        {
+            "name": "Teszt hibakeresés: csatolás (Java)",
+            "type": "java",
+            "request": "attach",
+            "hostName": "localhost",
+            "port": 5005
+        },
+        {
+            "name": "Virtuális gép: UI-tesztek (Pixel 8, Android 15)",
+            "type": "PowerShell",
+            "request": "launch",
+            "script": "${workspaceFolder}/tools/proba.ps1",
+            "args": ["-Mit", "Virtualis", "-Avd", "Pixel_8"],
+            "cwd": "${workspaceFolder}"
+        },
+        {
+            "name": "Virtuális gép: UI-tesztek (Medium Phone, Android 17)",
+            "type": "PowerShell",
+            "request": "launch",
+            "script": "${workspaceFolder}/tools/proba.ps1",
+            "args": ["-Mit", "Virtualis", "-Avd", "Medium_Phone_API_37.0"],
+            "cwd": "${workspaceFolder}"
+        },
+        {
+            "name": "Próba-APK (debug) készítése",
+            "type": "PowerShell",
+            "request": "launch",
+            "script": "${workspaceFolder}/tools/proba.ps1",
+            "args": ["-Mit", "Apk"],
+            "cwd": "${workspaceFolder}"
+        },
+        {
+            "name": "Telepítés a telefonra (USB, adb)",
+            "type": "PowerShell",
+            "request": "launch",
+            "script": "${workspaceFolder}/installer/telepito.ps1",
+            "args": ["-Inditas"],
+            "cwd": "${workspaceFolder}"
+        },
+        {
+            "name": "Eltávolítás a telefonról",
+            "type": "PowerShell",
+            "request": "launch",
+            "script": "${workspaceFolder}/installer/telepito.ps1",
+            "args": ["-Eltavolit"],
+            "cwd": "${workspaceFolder}"
+        }
+    ],
+    "compounds": [
+        {
+            "name": "Teszt hibakeresés (indítás + csatolás)",
+            "configurations": [
+                "Teszt hibakeresés: indítás (5005-ös port)",
+                "Teszt hibakeresés: csatolás (Java)"
+            ]
+        }
+    ]
+}
